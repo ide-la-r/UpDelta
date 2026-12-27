@@ -1,0 +1,22 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: updelta-postgres
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: updelta
+      POSTGRES_USER: updelta
+      POSTGRES_PASSWORD: secret
+    volumes:
+      - updelta_pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U updelta -d updelta"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  updelta_pgdata:
