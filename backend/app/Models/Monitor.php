@@ -45,4 +45,17 @@ class Monitor extends Model
     {
         return $this->hasMany(CheckResult::class);
     }
+
+    public function isDue(): bool
+    {
+        if (! $this->is_active) {
+            return false;
+        }
+
+        if ($this->last_checked_at === null) {
+            return true;
+        }
+
+        return $this->last_checked_at->copy()->addMinutes($this->interval_minutes)->lte(now());
+    }
 }
