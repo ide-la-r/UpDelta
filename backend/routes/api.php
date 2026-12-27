@@ -1,11 +1,9 @@
 <?php
 
-/*
-|--------------------------------------------------------------------------
-| API Routes
-|--------------------------------------------------------------------------
-|
-| Phase 1 only enables API routing so later phases can add REST endpoints
-| without changing the application bootstrap. No monitor endpoints yet.
-|
-*/
+use App\Http\Controllers\Api\MonitorController;
+use Illuminate\Support\Facades\Route;
+
+Route::apiResource('monitors', MonitorController::class);
+
+Route::get('monitors/{monitor}/checks', [MonitorController::class, 'checks']);
+Route::post('monitors/{monitor}/check', [MonitorController::class, 'check']);

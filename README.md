@@ -2,7 +2,7 @@
 
 UpDelta es un monitor personal de disponibilidad y cambios de contenido para APIs y sitios web, al estilo de UptimeRobot. Un monitor describe una URL, el método HTTP, el intervalo de comprobación y el código de estado esperado. Cada comprobación guarda si el servicio respondió, cuánto tardó y si el contenido cambió respecto a la última visita.
 
-Este repositorio está en la **Fase 2**: motor de comprobación. El scheduler encola trabajos, un worker los ejecuta y el servicio `MonitorChecker` hace la petición HTTP y guarda el resultado. Todavía no hay API REST de monitores ni interfaz completa.
+Este repositorio está en la **Fase 3**: API REST de monitores. El frontend de Vite (`http://localhost:5173`) puede llamar a `/api` gracias a CORS. Todavía no hay interfaz completa.
 
 ## Arquitectura
 
@@ -14,15 +14,15 @@ UpDelta/
 └── docker/postgres/      Script de inicio: crea la base de tests
 ```
 
-Flujo de la Fase 2:
+Flujo de la Fase 2 y 3:
 
 1. El scheduler ejecuta `monitors:dispatch-due` cada minuto.
 2. El comando encola un `CheckMonitorJob` por cada monitor activo vencido.
 3. `php artisan queue:work` lee la tabla `jobs` (`QUEUE_CONNECTION=database`) y ejecuta el job.
 4. El job delega en `App\Services\MonitorChecker`, que hace HTTP, calcula SHA-256 y escribe `check_results`.
 
-- **Backend**: Laravel deja preparado el prefijo `/api`. En esta fase el trabajo real es el motor de comprobaciones.
-- **Frontend**: aplicación Vite mínima. No consume todavía la API.
+- **Backend**: API REST bajo `/api/monitors`. `POST /api/monitors/{monitor}/check` reutiliza `MonitorChecker`.
+- **Frontend**: aplicación Vite mínima. CORS permite el origen `FRONTEND_URL` (por defecto `http://localhost:5173`). La UI completa llega en la Fase 4.
 - **Base de datos**: PostgreSQL. Laravel lee solo variables estándar (`DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, `DB_SSLMODE`). En local se usa Docker. Más adelante se puede apuntar a Supabase cambiando esas variables, sin tocar código: `DB_SSLMODE=require`.
 
 Tablas:
@@ -52,13 +52,11 @@ docker --version
 
 ## Cómo ejecutarlo en local (Windows)
 
-1. Clona el repositorio y entra en la carpeta. La Fase 1 y la Fase 2 viven en `cursor/phase-1-foundations-1f34` mientras `main` no las tenga:
+1. Clona el repositorio y entra en la carpeta:
 
 ```powershell
 git clone https://github.com/ide-la-r/UpDelta.git
 cd UpDelta
-git checkout cursor/phase-1-foundations-1f34
-git pull origin cursor/phase-1-foundations-1f34
 ```
 
 2. Arranca PostgreSQL 16:
@@ -80,9 +78,9 @@ php artisan migrate
 php artisan serve
 ```
 
-Comprueba que `.env` contiene `QUEUE_CONNECTION=database`.
+Comprueba que `.env` contiene `QUEUE_CONNECTION=database` y `FRONTEND_URL=http://localhost:5173`.
 
-La API de desarrollo queda en `http://localhost:8000`. El health check de Laravel responde en `http://localhost:8000/up`.
+La API de desarrollo queda en `http://localhost:8000`. El health check de Laravel responde en `http://localhost:8000/up`. Los monitores se listan en `http://localhost:8000/api/monitors`.
 
 4. En otra terminal, arranca el worker de la cola:
 
@@ -122,7 +120,7 @@ cd backend
 php artisan test
 ```
 
-PHPUnit usa PostgreSQL y la base `updelta_testing`, definida en `backend/phpunit.xml`. Los tests cubren el esquema de la Fase 1 y el motor de la Fase 2: `Http::fake()`, `Queue::fake()` y `Carbon::setTestNow()`. No hacen peticiones reales a internet.
+PHPUnit usa PostgreSQL y la base `updelta_testing`, definida en `backend/phpunit.xml`. Los tests cubren el esquema de la Fase 1, el motor de la Fase 2 y la API REST de la Fase 3: `Http::fake()`, `Queue::fake()` y `Carbon::setTestNow()`. No hacen peticiones reales a internet.
 
 ## Pasar a Supabase más adelante
 
@@ -135,4 +133,4 @@ No hace falta cambiar modelos, migraciones ni el driver de Laravel.
 
 ## Fase actual
 
-Fase 2 completada: `MonitorChecker`, `CheckMonitorJob`, cola `database`, comando `monitors:dispatch-due` y scheduler cada minuto. Las fases siguientes añadirán la API REST y la interfaz.
+Fase 3 completada: API REST de monitores, Form Requests, API Resources, historial paginado, check bajo demanda y CORS para Vite. La Fase 4 añadirá la interfaz.
